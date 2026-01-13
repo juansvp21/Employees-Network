@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Employees</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <style>
+        body {
+            margin: 0;
+            font-family: "Segoe UI", Arial, sans-serif;
+            background-color: #f3f2ef;
+        }
+
+        .navbar {
+            background-color: #0a66c2;
+            padding: 14px 20px;
+            color: white;
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 20px auto;
+        }
+
+        h2 {
+            margin-bottom: 15px;
+        }
+
+        .card {
+            background-color: white;
+            border-radius: 10px;
+            padding: 18px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .employee-name {
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            color: #0a66c2;
+        }
+
+        .details {
+            display: none;
+            margin-top: 10px;
+        }
+
+        button {
+            background-color: #0a66c2;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+
+        button.edit {
+            background-color: #ffa500;
+        }
+
+        .form {
+            display: none;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="navbar">Company Network</div>
+
+<div class="container">
+
+    <h2>Employees</h2>
+
+    <button type="button" onclick="openCreateForm()">Add employee</button>
+
+    <!-- FORM -->
+    <div class="card form" id="form">
+        <h3 id="form-title">New employee</h3>
+
+        <input type="hidden" id="editId">
+
+        <input type="text" id="name" placeholder="Name">
+        <input type="text" id="lastname" placeholder="Last name">
+        <input type="number" id="age" placeholder="Age">
+        <input type="text" id="nationality" placeholder="Nationality">
+        <input type="text" id="sport" placeholder="Sport">
+
+        <!-- 🔴 CLAVE: type="button" -->
+        <button type="button" onclick="saveEmployee()">Save</button>
+    </div>
+
+    <!-- LIST -->
+    <div id="employees"></div>
+
+</div>
+
+<script>
+let employees = [
+    {id:1, name:"Javier", lastname:"Gonzalez", age:23, nationality:"Mexican", sport:"volleyball"},
+    {id:2, name:"Valeria", lastname:"Hernandez", age:23, nationality:"Mexican", sport:"athletic"},
+    {id:3, name:"Luis", lastname:"Martinez", age:23, nationality:"USA", sport:"Football"},
+    {id:4, name:"Ricardo", lastname:"Viloria", age:15, nationality:"Canada", sport:"soccer"}
+];
+
+function renderEmployees() {
+    const container = document.getElementById("employees");
+    container.innerHTML = "";
+
+    employees.forEach(emp => {
+        container.innerHTML += `
+            <div class="card">
+                <div class="employee-name" onclick="toggleDetails(${emp.id})">
+                    ${emp.name} ${emp.lastname}
+                </div>
+
+                <div class="details" id="details-${emp.id}">
+                    <p><b>Age:</b> ${emp.age}</p>
+                    <p><b>Nationality:</b> ${emp.nationality}</p>
+                    <p><b>Sport:</b> ${emp.sport}</p>
+
+                    <button class="edit" type="button" onclick="editEmployee(${emp.id})">
+                        Edit
+                    </button>
+                </div>
+            </div>
+        `;
+    });
+}
+
+function toggleDetails(id) {
+    const el = document.getElementById(`details-${id}`);
+    el.style.display = el.style.display === "none" ? "block" : "none";
+}
+
+function openCreateForm() {
+    clearForm();
+    document.getElementById("form-title").innerText = "New employee";
+    document.getElementById("form").style.display = "block";
+}
+
+function editEmployee(id) {
+    const emp = employees.find(e => e.id === id);
+
+    editId.value = emp.id;
+    name.value = emp.name;
+    lastname.value = emp.lastname;
+    age.value = emp.age;
+    nationality.value = emp.nationality;
+    sport.value = emp.sport;
+
+    document.getElementById("form-title").innerText = "Edit employee";
+    document.getElementById("form").style.display = "block";
+}
+
+function saveEmployee() {
+    const data = {
+        id: editId.value || null,
+        name: name.value,
+        lastname: lastname.value,
+        age: age.value,
+        nationality: nationality.value,
+        sport: sport.value
+    };
+
+    console.log("SAVE CLICKED", data);
+
+    fetch("/employees/save/", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": getCookie("csrftoken")
+        },
+        body: JSON.stringify(data)
+    })
+    .then(res => res.json())
+    .then(response => {
+        alert(response.message);
+        location.reload();
+    });
+}
+
+function clearForm() {
+    editId.value = "";
+    name.value = "";
+    lastname.value = "";
+    age.value = "";
+    nationality.value = "";
+    sport.value = "";
+    document.getElementById("form").style.display = "none";
+}
+
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie) {
+        document.cookie.split(";").forEach(cookie => {
+            cookie = cookie.trim();
+            if (cookie.startsWith(name + "=")) {
+                cookieValue = decodeURIComponent(cookie.slice(name.length + 1));
+            }
+        });
+    }
+    return cookieValue;
+}
+
+renderEmployees();
+</script>
+
+</body>
+</html>
